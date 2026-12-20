@@ -1,2 +1,5 @@
 # deerflow-extension-notebook-preview
-Preview Jupyter notebook cells and saved text and PNG outputs in the DeerFlow artifact panel
+
+A DeerFlow extension starter. Implement contributions in `deerflow_extension_notebook_preview:install`.
+
+Run `python -m pytest tests -q` in a DeerFlow test environment with this checkout on the Python path.
