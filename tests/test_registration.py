@@ -1,5 +1,49 @@
-from deerflow_extension_notebook_preview import install
+"""Check the entry point, browser-only contribution and installed assets."""
+
+from importlib.metadata import distribution
+import json
+from types import SimpleNamespace
+import unittest
 
 
-def test_starter_installs_without_contributions():
-    assert install(object(), {}) is None
+class InstalledTests(unittest.TestCase):
+    def setUp(self):
+        package = distribution("deerflow-extension-notebook-preview")
+        (entry,) = package.entry_points.select(group="deerflow.extensions")
+        self.assertEqual(entry.name, "notebook-preview")
+        self.install = entry.load()
+        self.installed = package.locate_file("deerflow_extension_notebook_preview")
+        self.items = []
+        self.registry = SimpleNamespace(
+            plugin=lambda item: self.items.append(item) or True
+        )
+
+    def test_assets_and_permissions(self):
+        self.install(self.registry, {})
+        (item,) = self.items
+        self.assertEqual(item.namespace, "notebook-preview")
+        self.assertTrue(item.enabled)
+        self.assertFalse(item.backend or item.tools)
+        root = item.frontend.root
+        self.assertEqual(item.frontend.module, item.namespace)
+        spec = json.loads((self.installed / "ui_manifest.json").read_bytes())
+        self.assertEqual(spec["entry"], "static/dist/index.mjs")
+        self.assertIn("static/dist/parse.mjs", spec["files"])
+        for f in spec["files"]:
+            self.assertEqual((self.installed / f).read_bytes(), (root / f).read_bytes())
+        self.assertEqual(
+            json.loads((root / "deerflow-extension.json").read_bytes())["id"],
+            item.namespace,
+        )
+
+    def test_disable_and_reject_invalid_settings(self):
+        self.install(self.registry, {"enabled": False})
+        self.assertFalse(self.items[0].enabled)
+        with self.assertRaises(ValueError):
+            self.install(self.registry, {"enabled": "false"})
+        with self.assertRaises(RuntimeError):
+            self.install(SimpleNamespace(plugin=lambda item: False), {})
+
+
+if __name__ == "__main__":
+    unittest.main()

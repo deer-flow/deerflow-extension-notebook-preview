@@ -1,12 +1,12 @@
 [project]
 name = "deerflow-extension-notebook-preview"
 version = "0.1.0"
-description = "A DeerFlow extension"
+description = "Preview saved Jupyter cells and outputs in the DeerFlow artifact panel"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["deerflow-extension-api>=0.2,<0.3"]
+dependencies = ["deerflow-extension-api>=0.2.3,<0.3"]
 
 [project.entry-points."deerflow.extensions"]
 notebook-preview = "deerflow_extension_notebook_preview:install"
