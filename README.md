@@ -10,11 +10,14 @@ DeerFlow **2.2.0 cannot preview notebooks**. Its Gateway can load the package,
 but the frontend lacks `artifactPreviews`. [The browser check](https://github.com/deer-flow/deerflow-extension-notebook-preview/actions/runs/51085525467/job/157741593555)
 retrieved the file and showed an empty viewer.
 
-I verified [Notebook Preview 0.1.0](https://pypi.org/project/deerflow-extension-notebook-preview/0.1.0/)
-on [DeerFlow 2.3.0-dev at f8fa22e2](https://github.com/bytedance/deer-flow/commit/f8fa22e2e23adef1ad27a17b9a006b7f39b56f8f).
-[The Chromium check](https://github.com/deer-flow/deerflow-extension-notebook-preview/actions/runs/51085525467/job/157741594388) uploaded the notebook through the Gateway
-and opened it in the Next.js viewer. The saved text and plot appeared with
-the code that produced them.
+On [DeerFlow 2.3.0-dev at f8fa22e2](https://github.com/bytedance/deer-flow/commit/f8fa22e2e23adef1ad27a17b9a006b7f39b56f8f),
+[Notebook Preview 0.1.0](https://pypi.org/project/deerflow-extension-notebook-preview/0.1.0/)
+shows saved text and plots alongside the code that produced them.
+
+The [Chromium test](https://github.com/deer-flow/deerflow-extension-notebook-preview/actions/runs/51085525467/job/157741594388) uploads a notebook through the Gateway
+and opens it in the Next.js viewer. See the [test script](https://github.com/deer-flow/deerflow-extension-notebook-preview/blob/a5aa63f5e603c9230bc8e7b0d59c27d3fdba4d51/tests/host/view.mjs)
+and [host setup](https://github.com/deer-flow/deerflow-extension-notebook-preview/blob/a5aa63f5e603c9230bc8e7b0d59c27d3fdba4d51/.github/workflows/check-host.yml)
+for both builds.
 
 ## Install from source
 
@@ -43,7 +46,7 @@ A notice indicates omitted or shortened content. When a plot exceeds a limit the
 
 ## Test the installed package
 
-Use Python 3.12+, Node 22 and a DeerFlow checkout at the revision linked above. Run these commands from this directory in a fresh virtual environment. Pass the browser test a small static PNG.
+Use Python 3.12+, Node 22 and [DeerFlow at 14d1fb83](https://github.com/bytedance/deer-flow/commit/14d1fb83fb27d34f9afd253c0b1518f0229fd528) to match the `compatible-release` CI job. Run these commands from this directory in a fresh virtual environment. Pass the browser test a small static PNG.
 
 ```sh
 uv build --wheel
