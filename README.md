@@ -4,6 +4,18 @@ Open a saved Jupyter notebook in the artifact panel to see a plot with the cell 
 
 The extension uses the [artifactPreviews contract](https://github.com/bytedance/deer-flow/blob/14d1fb83fb27d34f9afd253c0b1518f0229fd528/frontend/src/core/extensions/contracts.ts) and uses the installed extension's assets. Serve the assets from the UI origin so the browser can start the module worker. The extension requests no tools or backend routes.
 
+## Host compatibility
+
+DeerFlow **2.2.0 cannot preview notebooks**. Its Gateway can load the package,
+but the frontend lacks `artifactPreviews`. [The browser check](https://github.com/deer-flow/deerflow-extension-notebook-preview/actions/runs/51085525467/job/157741593555)
+retrieved the file and showed an empty viewer.
+
+I verified [Notebook Preview 0.1.0](https://pypi.org/project/deerflow-extension-notebook-preview/0.1.0/)
+on [DeerFlow 2.3.0-dev at f8fa22e2](https://github.com/bytedance/deer-flow/commit/f8fa22e2e23adef1ad27a17b9a006b7f39b56f8f).
+[The Chromium check](https://github.com/deer-flow/deerflow-extension-notebook-preview/actions/runs/51085525467/job/157741594388) uploaded the notebook through the Gateway
+and opened it in the Next.js viewer. The saved text and plot appeared with
+the code that produced them.
+
 ## Install from source
 
 In a configured DeerFlow checkout, use the absolute path to this extension.
