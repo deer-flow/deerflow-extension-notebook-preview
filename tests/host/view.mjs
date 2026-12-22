@@ -40,12 +40,25 @@ try {
   assert((await stored.body()).equals(bytes));
   console.log("Gateway round trip verified",path,bytes.length);
   const target = new URLSearchParams({thread_id:thread,path});
+  const contract = fs.readFileSync("host/frontend/src/core/extensions/contracts.ts", "utf8");
+  const isStable = process.env.HOST === "2.2.0";
+  assert.equal(contract.includes("artifactPreviews"), !isStable);
+  const artifact = page.waitForEvent("requestfinished", {predicate: r => r.url().includes("/artifacts/mnt/") && r.method() === "GET", timeout:180000});
   await page.goto("http://localhost:3000/artifacts/view?"+target, {waitUntil:"domcontentloaded",timeout:180000});
+  const response = await (await artifact).response();
+  assert(response.ok());
+  assert.equal(await response.finished(), null);
+  const loaded = await response.body();
+  assert(loaded.length > 0 && bytes.subarray(0,loaded.length).equals(loaded));
+  console.log("Browser read", loaded.length, "bytes from the saved notebook");
   const cells = page.locator(".nb section");
   if (process.env.HOST === "2.2.0") {
-    await page.getByText(/nbformat/).first().waitFor({timeout:45000});
+    await page.getByRole("link",{name:"View source"}).waitFor();
+    await page.locator("main").waitFor();
+    await page.waitForFunction(() => document.querySelector("main")?.childElementCount === 0);
+    assert.equal(await page.locator("main").innerText(), "");
     assert.equal(await cells.count(),0);
-    console.log("Negative control: raw notebook JSON, no rendered notebook cells.");
+    console.log("Negative control: no artifactPreviews contract, empty viewer, no rendered notebook cells.");
   } else {
     await cells.nth(1).waitFor({timeout:45000});
     assert.equal(await cells.count(),2);
