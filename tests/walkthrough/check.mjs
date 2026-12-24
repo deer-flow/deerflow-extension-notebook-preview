@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 const gateway="http://127.0.0.1:8001";
 const browser=await chromium.launch();
-const page=await browser.newPage({viewport:{width:850,height:920},deviceScaleFactor:1});
+const page=await browser.newPage({viewport:{width:850,height:1110},deviceScaleFactor:1});
 async function checked(response) {
   assert(response.ok(), (await response.text()).slice(0,320));
   return response.json();
@@ -51,6 +51,12 @@ async function run(kind) {
     assert(!(await cell.innerText()).includes(label));
   }
   await page.evaluate(()=>document.fonts.ready);
+  const panel=page.locator(".nb");
+  await page.setViewportSize({width:850,height:await panel.evaluate(el=>Math.ceil(el.lastElementChild.getBoundingClientRect().bottom + 2))});
+  if (kind==="loss"){
+    await page.locator(".nb .result").screenshot({path:"evidence/plot.png"});
+    assert(await img.evaluate(el=>el.getBoundingClientRect().bottom<=window.innerHeight));
+  }
   await page.screenshot({path:"evidence/"+kind+".png",fullPage:true});
   await page.locator(".nb").screenshot({path:"evidence/"+kind+"-cells.png"});
   console.log("Verified",kind,bytes.length,"bytes, 2 cells, PNGs",await img.count());
