@@ -33,6 +33,17 @@ function markdown(parent, text) {
   flush();
 }
 
+function omissionMessage({count, hasError}, zh) {
+  if (zh) {
+    const tail = count === 1 ? "一条输出" : ` ${count} 条输出`;
+    const detail = count === 1 ? "（错误信息）" : "，其中包含错误";
+    return `已达到输出上限，跳过了最后${tail}${hasError ? detail : ""}。`;
+  }
+  const tail = count === 1 ? "output" : `${count} outputs`;
+  const detail = count === 1 ? " (an error)" : ", including an error";
+  return `Output limit reached. Skipped the last ${tail}${hasError ? detail : ""}.`;
+}
+
 function draw(root, book, zh) {
   root.replaceChildren();
   add(root, "style", `
@@ -47,7 +58,7 @@ function draw(root, book, zh) {
     .nb .result { border-left:3px solid #19968e; padding-left:12px; margin-top:12px; }
     .nb .result pre { background:none; padding:0; }
     .nb img { display:block; max-width:100%; height:auto; background:white; margin-top:10px; }
-    .nb [role=status] { padding:8px 18px; background:#db9b2024; }
+    .nb [role=status], .nb [role=note] { padding:8px 18px; background:#db9b2024; }
   `);
   const viewer = add(root, "div");
   viewer.className = "nb";
@@ -59,12 +70,12 @@ function draw(root, book, zh) {
     add(viewer, "p", zh ? "部分内容被截断或省略。" : "Some content was shortened or omitted.").setAttribute("role", "status");
   }
   if (!book.cells.length) add(viewer, "section", zh ? "没有单元格" : "No cells");
-  book.cells.forEach(({kind, source, outputs}, i) => {
+  book.cells.forEach(({kind, source, outputs, omitted}, i) => {
     const cell = add(viewer, "section");
     if (kind === "markdown") return markdown(cell, source);
     add(cell, "small", (zh ? "单元格 " : "Cell ") + (i + 1));
     add(cell, "pre", source);
-    if (!outputs.length) return;
+    if (!outputs.length && !omitted) return;
     const result = add(cell, "div");
     result.className = "result";
     add(result, "small", zh ? "保存的输出" : "Saved output");
@@ -77,6 +88,7 @@ function draw(root, book, zh) {
         image.src = "data:image/png;base64," + output.image;
       } else add(result, "pre", output.text);
     }
+    if (omitted) add(result, "p", omissionMessage(omitted, zh)).setAttribute("role", "note");
   });
 }
 
