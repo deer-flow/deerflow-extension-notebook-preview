@@ -33,21 +33,28 @@ def check_output_limits(page):
     full = [{"output_type": "stream", "text": "ok"}] * 16
     error = {"output_type": "error", "ename": "Hidden", "evalue": "private detail"}
     extra = {"output_type": "stream", "text": "hidden text"}
-    batches = [full, full + [error], full + [extra], full + [error, extra]]
-    # Use the remaining 56 slots, then put an error in a cell with no visible outputs.
-    batches += [full] * 3 + [full[:8], [error]]
+    batches = [
+        full, full + [error], full + [extra], full + [error, extra],
+        full + [extra, error], full + [extra, extra],
+    ]
+    # Use the remaining 24 slots, then put an error in a cell with no visible outputs.
+    batches += [full, full[:8], [error]]
     cells = [{"cell_type": "code", "source": "run()", "outputs": b} for b in batches]
     data = json.dumps({"nbformat": 4, "cells": cells})
     labels = {
         "en-US": [
-            "1 saved error omitted.",
-            "1 saved output omitted.",
-            "2 saved outputs omitted. The first is an error.",
+            "Output limit reached. Skipped the last output (an error).",
+            "Output limit reached. Skipped the last output.",
+            "Output limit reached. Skipped the last 2 outputs, including an error.",
+            "Output limit reached. Skipped the last 2 outputs, including an error.",
+            "Output limit reached. Skipped the last 2 outputs.",
         ],
         "zh-CN": [
-            "已省略 1 条错误信息。",
-            "已省略 1 条输出。",
-            "已省略 2 条输出。第一条是错误信息。",
+            "已达到输出上限，跳过了最后一条输出（错误信息）。",
+            "已达到输出上限，跳过了最后一条输出。",
+            "已达到输出上限，跳过了最后 2 条输出，其中包含错误。",
+            "已达到输出上限，跳过了最后 2 条输出，其中包含错误。",
+            "已达到输出上限，跳过了最后 2 条输出。",
         ],
     }
     for locale, messages in labels.items():
@@ -55,13 +62,15 @@ def check_output_limits(page):
         sections = page.locator(".nb section")
         sections.last.wait_for()
         assert page.locator(".nb > [role=status]").count() == 1
-        assert not sections.first.locator("[role=status]").count()
+        assert page.locator(".nb [role=status]").count() == 1
+        assert page.locator(".nb [role=note]").count() == len(messages) + 1
+        assert not sections.first.locator("[role=note]").count()
         for i, message in enumerate(messages, 1):
             cell = sections.nth(i)
             assert cell.locator(".result pre").count() == 16
-            assert cell.locator("[role=status]").inner_text() == message
+            assert cell.locator(".result [role=note]").inner_text() == message
         assert not sections.last.locator(".result pre").count()
-        assert sections.last.locator("[role=status]").inner_text() == messages[0]
+        assert sections.last.locator(".result [role=note]").inner_text() == messages[0]
         assert "hidden" not in page.locator(".nb").inner_text().lower()
         assert "private detail" not in page.locator(".nb").inner_text()
 

@@ -33,10 +33,15 @@ function markdown(parent, text) {
   flush();
 }
 
-function omissionMessage({count, firstIsError}, zh) {
-  if (count === 1 && firstIsError) return zh ? "已省略 1 条错误信息。" : "1 saved error omitted.";
-  const message = zh ? `已省略 ${count} 条输出。` : `${count} saved output${count === 1 ? "" : "s"} omitted.`;
-  return firstIsError ? message + (zh ? "第一条是错误信息。" : " The first is an error.") : message;
+function omissionMessage({count, hasError}, zh) {
+  if (zh) {
+    const tail = count === 1 ? "一条输出" : ` ${count} 条输出`;
+    const detail = count === 1 ? "（错误信息）" : "，其中包含错误";
+    return `已达到输出上限，跳过了最后${tail}${hasError ? detail : ""}。`;
+  }
+  const tail = count === 1 ? "output" : `${count} outputs`;
+  const detail = count === 1 ? " (an error)" : ", including an error";
+  return `Output limit reached. Skipped the last ${tail}${hasError ? detail : ""}.`;
 }
 
 function draw(root, book, zh) {
@@ -53,7 +58,7 @@ function draw(root, book, zh) {
     .nb .result { border-left:3px solid #19968e; padding-left:12px; margin-top:12px; }
     .nb .result pre { background:none; padding:0; }
     .nb img { display:block; max-width:100%; height:auto; background:white; margin-top:10px; }
-    .nb [role=status] { padding:8px 18px; background:#db9b2024; }
+    .nb [role=status], .nb [role=note] { padding:8px 18px; background:#db9b2024; }
   `);
   const viewer = add(root, "div");
   viewer.className = "nb";
@@ -83,7 +88,7 @@ function draw(root, book, zh) {
         image.src = "data:image/png;base64," + output.image;
       } else add(result, "pre", output.text);
     }
-    if (omitted) add(result, "p", omissionMessage(omitted, zh)).setAttribute("role", "status");
+    if (omitted) add(result, "p", omissionMessage(omitted, zh)).setAttribute("role", "note");
   });
 }
 

@@ -40,7 +40,7 @@ test("bound per-cell output and aggregate resources", () => {
   assert.ok(result.limited);
 });
 
-test("flag an error only when it is the first output past the cell limit", () => {
+test("flag an error anywhere past the cell limit without exposing its contents", () => {
   const stream = {output_type:"stream", text:"ok"};
   const error = {output_type:"error", ename:"ValueError", evalue:"private detail"};
   const full = Array(16).fill(stream);
@@ -49,12 +49,20 @@ test("flag an error only when it is the first output past the cell limit", () =>
   assert.equal(exact.cells[0].omitted, undefined);
   assert.equal(exact.cells[0].outputs[15].text, "ValueError: private detail");
 
-  const result = parse(code([...full, error]), code([...full, stream]), code([...full, stream, error]));
+  const result = parse(
+    code([...full, error]),
+    code([...full, stream]),
+    code([...full, stream, error]),
+    code([...full, stream, stream]),
+    code([...full.slice(1), {output_type:"error", ename:"Visible", evalue:"ok"}, stream]),
+  );
   assert.equal(result.limited, true);
   assert.deepEqual(result.cells.map(cell => cell.omitted), [
-    {count:1, firstIsError:true},
-    {count:1, firstIsError:false},
-    {count:2, firstIsError:false},
+    {count:1, hasError:true},
+    {count:1, hasError:false},
+    {count:2, hasError:true},
+    {count:2, hasError:false},
+    {count:1, hasError:false},
   ]);
   assert.ok(result.cells.every(cell => cell.outputs.length === 16));
   assert.doesNotMatch(JSON.stringify(result), /ValueError|private detail/);
@@ -69,14 +77,17 @@ test("count only the unprocessed tail, including cells after the notebook limit"
     ...Array(6).fill(code(Array(16).fill(stream))),
     code([...Array(7).fill(stream), error, stream]),
     code([error]),
+    code([stream, error]),
     code([]),
   );
-  assert.deepEqual(result.cells[0].omitted, {count:1, firstIsError:false});
+  assert.deepEqual(result.cells[0].omitted, {count:1, hasError:false});
   assert.equal(result.cells[7].outputs.length, 7);
-  assert.deepEqual(result.cells[7].omitted, {count:2, firstIsError:true});
+  assert.deepEqual(result.cells[7].omitted, {count:2, hasError:true});
   assert.deepEqual(result.cells[8].outputs, []);
-  assert.deepEqual(result.cells[8].omitted, {count:1, firstIsError:true});
-  assert.equal(result.cells[9].omitted, undefined);
+  assert.deepEqual(result.cells[8].omitted, {count:1, hasError:true});
+  assert.deepEqual(result.cells[9].omitted, {count:2, hasError:true});
+  assert.equal(result.cells[10].omitted, undefined);
+  assert.doesNotMatch(JSON.stringify(result), /Hidden|detail/);
 });
 
 test("distinguish animation chunks from text mentioning acTL", () => {

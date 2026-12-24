@@ -45,6 +45,14 @@ function png(value, budget) {
   return data;
 }
 
+// Inspect only skipped output types. Never copy or decode their payloads.
+function hasSkippedError(outputs, start) {
+  for (let i = start; i < outputs.length; i++) {
+    if (outputs[i]?.output_type === "error") return true;
+  }
+  return false;
+}
+
 export function parseNotebook(buffer) {
   if (!(buffer instanceof ArrayBuffer) || buffer.byteLength > maxBytes) throw Error();
   const book = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(buffer));
@@ -68,10 +76,9 @@ export function parseNotebook(buffer) {
       for (const [index, out] of cell.outputs.entries()) {
         if (budget.outputs === 0 || outputs.length === 16) {
           limited = true;
-          // Inspect only the first skipped type, never the rest of the tail.
           const omitted = {
             count: cell.outputs.length - index,
-            firstIsError: out?.output_type === "error",
+            hasError: hasSkippedError(cell.outputs, index),
           };
           return {kind, source, outputs, omitted};
         }

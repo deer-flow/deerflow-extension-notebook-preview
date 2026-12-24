@@ -42,10 +42,9 @@ The host supplies the complete file. The viewer rejects files over 8 MiB before 
 - Up to 20,000 UTF-16 code units per text block and 240,000 total.
 - Up to 2 MiB per PNG, 4 MiB total, 4,096 pixels per side and 12 million pixels in total.
 
-A notice indicates omitted or shortened content. When an output count limit
-is reached, each affected cell shows how many remaining outputs were skipped.
-If the first skipped output is an error, the notice says so without displaying
-its contents. The viewer does not check later outputs for errors.
+A notice indicates omitted or shortened content. The note under each cell
+counts only the outputs skipped because of an output limit. The viewer checks
+their types until it finds an error and flags it without showing its contents.
 When a plot exceeds a limit the viewer tries its plain-text representation.
 
 ## Test the installed package
