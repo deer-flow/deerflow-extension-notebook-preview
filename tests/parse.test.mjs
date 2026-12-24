@@ -40,6 +40,45 @@ test("bound per-cell output and aggregate resources", () => {
   assert.ok(result.limited);
 });
 
+test("flag an error only when it is the first output past the cell limit", () => {
+  const stream = {output_type:"stream", text:"ok"};
+  const error = {output_type:"error", ename:"ValueError", evalue:"private detail"};
+  const full = Array(16).fill(stream);
+  const exact = parse(code([...full.slice(1), error]));
+  assert.equal(exact.limited, false);
+  assert.equal(exact.cells[0].omitted, undefined);
+  assert.equal(exact.cells[0].outputs[15].text, "ValueError: private detail");
+
+  const result = parse(code([...full, error]), code([...full, stream]), code([...full, stream, error]));
+  assert.equal(result.limited, true);
+  assert.deepEqual(result.cells.map(cell => cell.omitted), [
+    {count:1, firstIsError:true},
+    {count:1, firstIsError:false},
+    {count:2, firstIsError:false},
+  ]);
+  assert.ok(result.cells.every(cell => cell.outputs.length === 16));
+  assert.doesNotMatch(JSON.stringify(result), /ValueError|private detail/);
+});
+
+test("count only the unprocessed tail, including cells after the notebook limit", () => {
+  const stream = {output_type:"stream", text:"ok"};
+  const error = {output_type:"error", ename:"Hidden", evalue:"detail"};
+  const unsupported = {output_type:"display_data", data:{"text/html":"<b>skip</b>"}};
+  const result = parse(
+    code([unsupported, ...Array(16).fill(stream), stream]),
+    ...Array(6).fill(code(Array(16).fill(stream))),
+    code([...Array(7).fill(stream), error, stream]),
+    code([error]),
+    code([]),
+  );
+  assert.deepEqual(result.cells[0].omitted, {count:1, firstIsError:false});
+  assert.equal(result.cells[7].outputs.length, 7);
+  assert.deepEqual(result.cells[7].omitted, {count:2, firstIsError:true});
+  assert.deepEqual(result.cells[8].outputs, []);
+  assert.deepEqual(result.cells[8].omitted, {count:1, firstIsError:true});
+  assert.equal(result.cells[9].omitted, undefined);
+});
+
 test("distinguish animation chunks from text mentioning acTL", () => {
   const bytes = Buffer.from(png, "base64");
   function withChunk(type, payload) {

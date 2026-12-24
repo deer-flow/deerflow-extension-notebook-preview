@@ -29,6 +29,43 @@ class Assets(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
+def check_output_limits(page):
+    full = [{"output_type": "stream", "text": "ok"}] * 16
+    error = {"output_type": "error", "ename": "Hidden", "evalue": "private detail"}
+    extra = {"output_type": "stream", "text": "hidden text"}
+    batches = [full, full + [error], full + [extra], full + [error, extra]]
+    # Use the remaining 56 slots, then put an error in a cell with no visible outputs.
+    batches += [full] * 3 + [full[:8], [error]]
+    cells = [{"cell_type": "code", "source": "run()", "outputs": b} for b in batches]
+    data = json.dumps({"nbformat": 4, "cells": cells})
+    labels = {
+        "en-US": [
+            "1 saved error omitted.",
+            "1 saved output omitted.",
+            "2 saved outputs omitted. The first is an error.",
+        ],
+        "zh-CN": [
+            "已省略 1 条错误信息。",
+            "已省略 1 条输出。",
+            "已省略 2 条输出。第一条是错误信息。",
+        ],
+    }
+    for locale, messages in labels.items():
+        page.evaluate("([d, locale]) => render(d, undefined, locale)", [data, locale])
+        sections = page.locator(".nb section")
+        sections.last.wait_for()
+        assert page.locator(".nb > [role=status]").count() == 1
+        assert not sections.first.locator("[role=status]").count()
+        for i, message in enumerate(messages, 1):
+            cell = sections.nth(i)
+            assert cell.locator(".result pre").count() == 16
+            assert cell.locator("[role=status]").inner_text() == message
+        assert not sections.last.locator(".result pre").count()
+        assert sections.last.locator("[role=status]").inner_text() == messages[0]
+        assert "hidden" not in page.locator(".nb").inner_text().lower()
+        assert "private detail" not in page.locator(".nb").inner_text()
+
+
 def exercise(engine, origin, image, screen):
     browser = engine.launch()
     page = browser.new_page(viewport={"width": 790, "height": 780})
@@ -49,12 +86,12 @@ def exercise(engine, origin, image, screen):
       root.style.height = '100%';
       host.append(root);
       window.failed = 0;
-      window.render = (text, mode) => {
+      window.render = (text, mode, locale='en-US') => {
         window.ctrl?.dispose();
         window.abort = new AbortController();
         const bytes = new TextEncoder().encode(text).buffer;
         window.ctrl = view.mount(root, {
-          filename:'example.ipynb',locale:'en-US',signal:abort.signal,
+          filename:'example.ipynb',locale,signal:abort.signal,
           onError:()=>failed++,
           readFile:()=>mode==='delayed' ? new Promise(resolve=>window.finish=()=>resolve(bytes)) : Promise.resolve(bytes)
         });
@@ -102,6 +139,7 @@ def exercise(engine, origin, image, screen):
     assert page.locator("section").nth(2).locator(".result pre").inner_text() == "0.372"
     if screen:
         page.screenshot(path=screen)
+    check_output_limits(page)
     page.evaluate("""() => render(JSON.stringify({nbformat:4,cells:[
       {cell_type:'markdown',source:'<img src=https://invalid.example/x>'},
       {cell_type:'code',source:'window.ran=true',outputs:[{data:{'text/html':'<iframe src=https://invalid.example></iframe>'}}]}
@@ -126,7 +164,7 @@ def exercise(engine, origin, image, screen):
     browser.close()
     print(
         engine.name,
-        "OK: cells, image, inert HTML, cancellation, invalid and oversized inputs",
+        "OK: cells, output limits, image, inert HTML, cancellation, invalid and oversized inputs",
     )
 
 

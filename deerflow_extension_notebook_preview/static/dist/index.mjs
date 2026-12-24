@@ -33,6 +33,12 @@ function markdown(parent, text) {
   flush();
 }
 
+function omissionMessage({count, firstIsError}, zh) {
+  if (count === 1 && firstIsError) return zh ? "已省略 1 条错误信息。" : "1 saved error omitted.";
+  const message = zh ? `已省略 ${count} 条输出。` : `${count} saved output${count === 1 ? "" : "s"} omitted.`;
+  return firstIsError ? message + (zh ? "第一条是错误信息。" : " The first is an error.") : message;
+}
+
 function draw(root, book, zh) {
   root.replaceChildren();
   add(root, "style", `
@@ -59,12 +65,12 @@ function draw(root, book, zh) {
     add(viewer, "p", zh ? "部分内容被截断或省略。" : "Some content was shortened or omitted.").setAttribute("role", "status");
   }
   if (!book.cells.length) add(viewer, "section", zh ? "没有单元格" : "No cells");
-  book.cells.forEach(({kind, source, outputs}, i) => {
+  book.cells.forEach(({kind, source, outputs, omitted}, i) => {
     const cell = add(viewer, "section");
     if (kind === "markdown") return markdown(cell, source);
     add(cell, "small", (zh ? "单元格 " : "Cell ") + (i + 1));
     add(cell, "pre", source);
-    if (!outputs.length) return;
+    if (!outputs.length && !omitted) return;
     const result = add(cell, "div");
     result.className = "result";
     add(result, "small", zh ? "保存的输出" : "Saved output");
@@ -77,6 +83,7 @@ function draw(root, book, zh) {
         image.src = "data:image/png;base64," + output.image;
       } else add(result, "pre", output.text);
     }
+    if (omitted) add(result, "p", omissionMessage(omitted, zh)).setAttribute("role", "status");
   });
 }
 

@@ -65,10 +65,15 @@ export function parseNotebook(buffer) {
     const source = text(cell.source);
     const outputs = [];
     if (kind === "code" && Array.isArray(cell.outputs)) {
-      for (const out of cell.outputs) {
+      for (const [index, out] of cell.outputs.entries()) {
         if (budget.outputs === 0 || outputs.length === 16) {
           limited = true;
-          break;
+          // Inspect only the first skipped type, never the rest of the tail.
+          const omitted = {
+            count: cell.outputs.length - index,
+            firstIsError: out?.output_type === "error",
+          };
+          return {kind, source, outputs, omitted};
         }
         budget.outputs--;
         if (out?.output_type === "stream") {
