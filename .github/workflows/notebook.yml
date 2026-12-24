@@ -1,0 +1,78 @@
+name: Verify published Notebook Preview on DeerFlow 8466bb9e
+on:
+  push:
+    branches: [test/notebook-walkthrough-0.1.0]
+    paths: [.github/workflows/notebook.yml, tests/walkthrough/**]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'deer-flow/deerflow-extension-notebook-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      DEER_FLOW_AUTH_DISABLED: '1'
+      DEER_FLOW_TRUSTED_ORIGINS: http://localhost:3000
+      SKIP_ENV_VALIDATION: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+      DEER_FLOW_INTERNAL_GATEWAY_BASE_URL: http://127.0.0.1:8001
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: tests/walkthrough
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: bytedance/deer-flow
+          ref: 8466bb9ec06b518a254625ec0c9268ad8aea7ceb
+          path: host
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: '0.11.1'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.x'
+      - name: Save and clear the outputs in an isolated notebook environment
+        run: |
+          mkdir evidence
+          uv run --isolated --no-project --python 3.12 --with nbclient --with ipykernel --with matplotlib tests/walkthrough/build.py
+      - name: Install published wheel and locked host
+        working-directory: host/backend
+        run: |
+          git rev-parse HEAD | tee ../../evidence/host.txt
+          uv sync --locked --group dev
+          uv pip install --no-deps --only-binary=:all: deerflow-extension-notebook-preview==0.1.0
+          .venv/bin/python - <<'PY' | tee -a ../../evidence/host.txt
+          from importlib.metadata import version
+          for name in ['deerflow-extension-api','deerflow-extension-notebook-preview']:
+              print(name,version(name))
+          PY
+      - name: Install frontend
+        working-directory: host/frontend
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.26.2 --activate
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install chromium
+      - name: Inspect both files in the DeerFlow viewer
+        run: |
+          export AUTH_JWT_SECRET="$(openssl rand -hex 32)" BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
+          cp tests/walkthrough/check.mjs host/frontend/check-notebook.mjs
+          (cd host/backend && .venv/bin/python ../../tests/walkthrough/gateway.py) >gateway.log 2>&1 &
+          (cd host/frontend && pnpm exec next dev --hostname 127.0.0.1 --port 3000) >frontend.log 2>&1 &
+          for i in {1..100}; do
+            if curl -sf http://127.0.0.1:8001/health && curl -s -o /dev/null http://127.0.0.1:3000/api/plugins; then break; fi
+            sleep 2
+          done
+          node host/frontend/check-notebook.mjs | tee evidence/view.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          path: evidence/
+          name: notebook-evidence
+          if-no-files-found: error
+          retention-days: 10
