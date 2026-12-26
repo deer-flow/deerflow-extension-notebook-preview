@@ -6,11 +6,19 @@
   "locales": {
     "en-US": {
       "title": "Notebook preview",
-      "description": "View notebooks with saved text and plots.",
+      "description": "Check saved classification results, compare local notebooks or preview a notebook in a supported artifact panel.",
       "usage": [
         {
+          "title": "Check one local notebook",
+          "description": "Choose the first file and check saved classification reports against confusion matrices. Select tables manually when their relationship is unclear."
+        },
+        {
+          "title": "Compare two local notebooks",
+          "description": "Open Notebook Replay in the workspace and choose two .ipynb files. Both stay in your browser."
+        },
+        {
           "title": "Preview an IPYNB file",
-          "description": "Open a notebook in the artifact panel to read the code and saved results."
+          "description": "On hosts with artifactPreviews, open a notebook in the artifact panel. On DeerFlow 2.2.0 use the workspace page."
         }
       ],
       "requirements": [
@@ -19,11 +27,19 @@
     },
     "zh-CN": {
       "title": "笔记本预览",
-      "description": "查看笔记本中的代码、文本和已保存的图表。",
+      "description": "核对已保存的分类结果，在本地对比笔记本，或在支持预览的文件面板中查看笔记本。",
       "usage": [
         {
+          "title": "核对本地笔记本",
+          "description": "选择第一个文件，对照混淆矩阵核对已保存的分类报告。如果两张表的对应关系不明确，请手动选择。"
+        },
+        {
+          "title": "对比两个本地笔记本",
+          "description": "在工作区打开“笔记本对比”，选择两个 .ipynb 文件。两个文件都只在浏览器中读取。"
+        },
+        {
           "title": "打开 IPYNB 文件",
-          "description": "在右侧面板中查看单元格和已保存的输出。"
+          "description": "支持 artifactPreviews 的版本可在右侧面板中预览。DeerFlow 2.2.0 请使用工作区页面。"
         }
       ],
       "requirements": [

@@ -3,6 +3,27 @@
   "entry": "static/dist/index.mjs",
   "files": [
     "static/dist/index.mjs",
-    "static/dist/parse.mjs"
+    "static/dist/workspace.mjs",
+    "static/dist/single.mjs",
+    "static/dist/links.mjs",
+    "static/dist/trace.mjs",
+    "static/dist/metric-path.mjs",
+    "static/dist/example-notes.mjs",
+    "static/dist/interval.mjs",
+    "static/dist/operands.mjs",
+    "static/dist/precomputed.mjs",
+    "static/dist/scorecard.mjs",
+    "static/dist/vector-path.mjs",
+    "static/dist/heatmap.mjs",
+    "static/dist/walkthrough.mjs",
+    "static/dist/single-view.mjs",
+    "static/dist/parse.mjs",
+    "static/dist/theme.mjs",
+    "static/dist/replay.mjs",
+    "static/dist/chart.mjs",
+    "static/dist/signals.mjs",
+    "static/dist/classification.mjs",
+    "static/dist/findings.mjs",
+    "static/dist/audit.mjs"
   ]
 }
