@@ -9,7 +9,7 @@ function joined(value) {
   return "";
 }
 
-function staticChunks(bytes) {
+export function staticChunks(bytes) {
   let hasPixels = false;
   for (let offset = 33; offset + 12 <= bytes.length;) {
     const length = bytes.charCodeAt(offset) * 0x1000000 +
@@ -56,51 +56,67 @@ function hasSkippedError(outputs, start) {
 export function parseNotebook(buffer) {
   if (!(buffer instanceof ArrayBuffer) || buffer.byteLength > maxBytes) throw Error();
   const book = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(buffer));
+  return previewNotebook(book);
+}
+
+export function previewNotebook(book, visibleText) {
   if (book?.nbformat !== 4 || !Array.isArray(book.cells)) throw Error();
   const budget = {text: 240000, png: 4194304, pixels: 12000000, outputs: 120};
-  let limited = book.cells.length > 200;
-  function text(value) {
-    const full = joined(value);
-    const part = full.slice(0, Math.min(20000, budget.text));
-    budget.text -= part.length;
-    if (full.length === part.length) return part;
-    limited = true;
-    return part + "…";
-  }
+  const totalCells = book.cells.length;
   const cells = book.cells.slice(0, 200).map(cell => {
     const kind = cell?.cell_type;
     if (!["code", "markdown", "raw"].includes(kind)) throw Error();
-    const source = text(cell.source);
     const outputs = [];
+    const preview = {kind, outputs};
+    function text(value) {
+      const full = joined(value);
+      const part = full.slice(0, Math.min(20000, budget.text));
+      budget.text -= part.length;
+      if (full.length === part.length) return part;
+      preview.limited = true;
+      return part + "…";
+    }
+    preview.source = text(cell.source);
+    if (kind === "code" && Number.isSafeInteger(cell.execution_count) && cell.execution_count >= 0) {
+      preview.executionCount = cell.execution_count;
+    }
     if (kind === "code" && Array.isArray(cell.outputs)) {
       for (const [index, out] of cell.outputs.entries()) {
         if (budget.outputs === 0 || outputs.length === 16) {
-          limited = true;
-          const omitted = {
+          preview.limited = true;
+          preview.omitted = {
             count: cell.outputs.length - index,
             hasError: hasSkippedError(cell.outputs, index),
           };
-          return {kind, source, outputs, omitted};
+          if (preview.omitted.hasError) preview.hasError = true;
+          break;
         }
         budget.outputs--;
         if (out?.output_type === "stream") {
-          outputs.push({text: text(out.text)});
+          const value = text(out.text);
+          visibleText?.(out,value);
+          outputs.push({text:value});
         } else if (out?.output_type === "error") {
-          outputs.push({text: text([out.ename, ": ", out.evalue])});
+          preview.hasError = true;
+          outputs.push({text: text([out.ename, ": ", out.evalue]), error: true});
         } else {
           const image = png(out?.data?.["image/png"], budget);
           if (image) outputs.push({image});
           else {
             const fallback = text(out?.data?.["text/plain"]);
-            if (out?.data?.["image/png"] || !fallback) limited = true;
-            if (fallback) outputs.push({text: fallback});
+            if (out?.data?.["image/png"] || !fallback) preview.limited = true;
+            if (fallback) {
+              visibleText?.(out,fallback);
+              outputs.push({text: fallback});
+            }
           }
         }
       }
     }
-    return {kind, source, outputs};
+    return preview;
   });
-  return {cells, limited};
+  const limited = totalCells > cells.length || cells.some(cell => cell.limited);
+  return {cells, totalCells, limited};
 }
 
 if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
