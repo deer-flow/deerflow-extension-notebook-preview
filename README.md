@@ -60,4 +60,11 @@ node --test tests/parse.test.mjs
 python tests/browser.py /path/to/plot.png --screen preview.png
 ```
 
+Regular CI and release candidate builds use
+[`release-check.sh`](.github/scripts/release-check.sh) to run this Chromium
+test against the installed wheel. For a release tag, the workflow reuses
+verified evidence for the same source tree, wheel and required host.
+Otherwise, it rebuilds and reruns the test. The Gateway and Next.js
+integration test and future Replay checks are separate.
+
 The browser test serves the installed modules on loopback and supplies a test artifact context. It checks which cell owns the plot, cancellation, inert content, and malformed or oversized files. A live Gateway and frontend are still needed to verify integration in a deployment.
